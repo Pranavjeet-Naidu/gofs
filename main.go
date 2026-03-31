@@ -1,12 +1,18 @@
 package main
 
-import "flag" 
-import "fmt"
-import "log"
-import "os"
+import (
+	//"flag"
+	"fmt"
+	"log"
+	"os"
 
-import "gofs/internals"
-import "gofs/types"
+	"gofs/internals"
+ 	"gofs/types"
+
+	"github.com/hanwen/go-fuse/v2/fs"
+)
+
+ 
 
 func main() {
 	if len(os.Args) < 4 {

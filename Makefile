@@ -11,7 +11,7 @@ all: build
 # Build the Go binary 
 build: $(GO_FILES)
 	@echo "Building $(BINARY_NAME)..."
-	go build -o $(BINARY_NAME) ./cmd/Gofs/main.go
+	go build -o $(BINARY_NAME) ./main.go
 
 # Run the automated test suite provided in the spec [cite: 85, 86]
 test: build

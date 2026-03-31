@@ -1,12 +1,15 @@
 package internals
 
-import "fmt"
-import "os"
-import "syscall"
+import (
+	//"fmt"
+ 	"os"
+ 	"syscall"
 
-import "path/filepath"
+ 	"path/filepath"
 
-import "gofs/types"
+ 	"gofs/types"
+)
+
 
 func ResolvePath(state *types.GoFSState, relPath string) (string, error) {
 	whiteoutPath := filepath.Join(state.UpperDir, ".wh."+filepath.Base(relPath))
