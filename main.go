@@ -30,7 +30,7 @@ func main() {
 	goFS := internals.NewGoFS(state)
 
 	opts := &fs.Options{}
-	opts.Debug = true // true for debugging, will be false later. True shows all FUSE syscalls
+	opts.Debug = false // true for debugging, will be false later. True shows all FUSE syscalls
 	
 	server, err := fs.Mount(mountPoint, goFS, opts)
 	if err != nil {
