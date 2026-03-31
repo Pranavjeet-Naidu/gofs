@@ -13,7 +13,7 @@ build: $(GO_FILES)
 	@echo "Building $(BINARY_NAME)..."
 	go build -o $(BINARY_NAME) ./main.go
 
-# Run the automated test suite provided in the spec [cite: 85, 86]
+# Run the automated test suite provided in the 
 test: build
 	@echo "Running test suite..."
 	chmod +x $(TEST_SCRIPT)
@@ -23,4 +23,4 @@ test: build
 clean:
 	@echo "Cleaning up..."
 	rm -f $(BINARY_NAME)
-	rm -rf ./unionfs_test_env
+	rm -rf ./test_output
