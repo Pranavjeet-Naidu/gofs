@@ -9,7 +9,7 @@ docker build -t gofs .
 `````
 - running the container: 
 ```bash
-docker run --privileged -v $(pwd):/app -it gofs /bin/bash
+docker run --privileged \ -v $(pwd):/src \ -it gofs bin/bash
 ```
 - to run the code inside the container: 
 ```bash
@@ -41,5 +41,21 @@ make build
   ```
 - unmounting the fs: 
   ```bash
-  fusermount -u /tmp/mnt
+  fusermount -u ../tmp/mnt
+  ```
+to test if read works: 
+
+- rebuild: 
+  ```bash
+  make build
+  ```
+
+- mount again: 
+  ```bash
+  ./Gofs ../tmp/lower ../tmp/upper ../tmp/mnt &
+  ```
+
+- try to read: 
+  ```bash
+  cat ../tmp/mnt/base.txt
   ```

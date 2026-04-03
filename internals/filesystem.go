@@ -6,13 +6,18 @@ import (
 	"gofs/types"
 )
 
-type UnionRoot struct {
+type GoFSRoot struct {
 	fs.Inode
 	State *types.GoFSState
 }
 
 func NewGoFS(state *types.GoFSState) fs.InodeEmbedder {
-	return &UnionRoot{
+	return &GoFSRoot{
 		State: state,
 	}
+}
+
+type GoFSFile struct {
+	fs.Inode
+	ResolvedPath string
 }

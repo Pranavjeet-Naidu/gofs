@@ -10,7 +10,7 @@ import (
 	"github.com/hanwen/go-fuse/v2/fuse"
 )
 
-func (r *UnionRoot) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
+func (r *GoFSRoot) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
 	p, err := ResolvePath(r.State, name)
 	if err != nil {
 		return nil, syscall.ENOENT 
@@ -22,17 +22,14 @@ func (r *UnionRoot) Lookup(ctx context.Context, name string, out *fuse.EntryOut)
 	}
 
 	out.Attr.FromStat(&st)
-
 	
-	attr := fs.StableAttr{
-		Mode: uint32(st.Mode),
-		Ino:  st.Ino,
-	}
+	node := &GoFSFile{ResolvedPath: p}
+	attr := fs.StableAttr{Mode: uint32(st.Mode), Ino: st.Ino}
 	
-	return r.NewInode(ctx, &fs.MemRegularFile{}, attr), 0
+	return r.NewInode(ctx, node, attr), 0
 }
 
-func (r *UnionRoot) Getattr(ctx context.Context, fh fs.FileHandle, out *fuse.AttrOut) syscall.Errno {
+func (r *GoFSRoot) Getattr(ctx context.Context, fh fs.FileHandle, out *fuse.AttrOut) syscall.Errno {
 	st := syscall.Stat_t{}
 	if err := syscall.Lstat(r.State.UpperDir, &st); err != nil {
 		return fs.ToErrno(err)
@@ -41,7 +38,7 @@ func (r *UnionRoot) Getattr(ctx context.Context, fh fs.FileHandle, out *fuse.Att
 	return 0
 }
 
-func (r *UnionRoot) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
+func (r *GoFSRoot) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 	entries := make(map[string]fuse.DirEntry)
 	whiteouts := make(map[string]bool)
 
@@ -96,4 +93,14 @@ func (r *UnionRoot) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 	}
 
 	return fs.NewListDirStream(result), 0
+}
+
+func (f *GoFSFile) Open(ctx context.Context, flags uint32) (fh fs.FileHandle, fuseFlags uint32, errno syscall.Errno) {
+	// For now, we open the file in read-only mode to test 
+	fd, err := syscall.Open(f.ResolvedPath, int(flags), 0)
+	if err != nil {
+		return nil, 0, fs.ToErrno(err)
+	}
+
+	return fs.NewLoopbackFile(fd), 0, 0
 }
