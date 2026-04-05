@@ -96,7 +96,27 @@ func (r *GoFSRoot) Readdir(ctx context.Context) (fs.DirStream, syscall.Errno) {
 }
 
 func (f *GoFSFile) Open(ctx context.Context, flags uint32) (fh fs.FileHandle, fuseFlags uint32, errno syscall.Errno) {
+	// this is replaced with actual implementation
 	// For now, we open the file in read-only mode to test 
+	// fd, err := syscall.Open(f.ResolvedPath, int(flags), 0)
+	// if err != nil {
+	// 	return nil, 0, fs.ToErrno(err)
+	// }
+	isWrite := (flags & uint32(os.O_WRONLY|os.O_RDWR)) != 0
+
+	isLower := strings.HasPrefix(f.ResolvedPath, f.State.LowerDir)
+
+	if isWrite && isLower {
+		// Trigger Copy-on-Write! [cite: 69-70]
+		relPath, _ := filepath.Rel(f.State.LowerDir, f.ResolvedPath)
+		err := CopyToUpper(f.State, relPath)
+		if err != nil {
+			return nil, 0, fs.ToErrno(err)
+		}
+		// Update the path to the new upper version
+		f.ResolvedPath = filepath.Join(f.State.UpperDir, relPath)
+	}
+
 	fd, err := syscall.Open(f.ResolvedPath, int(flags), 0)
 	if err != nil {
 		return nil, 0, fs.ToErrno(err)
@@ -104,3 +124,7 @@ func (f *GoFSFile) Open(ctx context.Context, flags uint32) (fh fs.FileHandle, fu
 
 	return fs.NewLoopbackFile(fd), 0, 0
 }
+
+
+
+

@@ -30,3 +30,20 @@ func ResolvePath(state *types.GoFSState, relPath string) (string, error) {
 	return "", syscall.ENOENT
 }
 
+
+func CopyToUpper(state *types.GoFSState, relPath string) error {
+	lowerPath := filepath.Join(state.LowerDir, relPath)
+	upperPath := filepath.Join(state.UpperDir, relPath)
+
+	data, err := os.ReadFile(lowerPath)
+	if err != nil {
+		return err
+	}
+
+	err = os.MkdirAll(filepath.Dir(upperPath), 0755)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(upperPath, data, 0644)
+}

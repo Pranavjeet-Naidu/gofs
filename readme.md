@@ -59,3 +59,24 @@ to test if read works:
   ```bash
   cat ../tmp/mnt/base.txt
   ```
+
+to test if copy-on-write works:
+
+- first repeat all the steps
+
+- Unmount and Rebuild:
+  ```bash
+  fusermount -u ../tmp/mnt
+  make build
+  ./Gofs ../tmp/lower ../tmp/upper ../tmp/mnt &
+  ```
+
+- Try to modify a lower file:
+  ```bash
+  echo "new content" >> ../tmp/mnt/base.txt
+  ```
+
+- Verify the results:
+  - `cat ../tmp/mnt/base.txt` should show the new content.
+  - `cat ../tmp/upper/base.txt` should now exist and show the new content.
+  - `cat ../tmp/lower/base.txt` should still be the original, untouched.
