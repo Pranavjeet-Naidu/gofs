@@ -6,6 +6,8 @@ import (
 	"strings"
 	"syscall"
 
+	"path/filepath"
+
 	"github.com/hanwen/go-fuse/v2/fs"
 	"github.com/hanwen/go-fuse/v2/fuse"
 )
@@ -23,7 +25,10 @@ func (r *GoFSRoot) Lookup(ctx context.Context, name string, out *fuse.EntryOut) 
 
 	out.Attr.FromStat(&st)
 	
-	node := &GoFSFile{ResolvedPath: p}
+	node := &GoFSFile{
+		ResolvedPath: p,
+		State: r.State,
+	}
 	attr := fs.StableAttr{Mode: uint32(st.Mode), Ino: st.Ino}
 	
 	return r.NewInode(ctx, node, attr), 0
@@ -125,6 +130,46 @@ func (f *GoFSFile) Open(ctx context.Context, flags uint32) (fh fs.FileHandle, fu
 	return fs.NewLoopbackFile(fd), 0, 0
 }
 
+func (r *GoFSRoot) Unlink(ctx context.Context, name string) syscall.Errno {
+	upperPath := filepath.Join(r.State.UpperDir, name)
+	lowerPath := filepath.Join(r.State.LowerDir, name)
 
+	if _, err := os.Stat(upperPath); err == nil {
+		if err := os.Remove(upperPath); err != nil {
+			return fs.ToErrno(err)
+		}
+	}
 
+	if _, err := os.Stat(lowerPath); err == nil {
+		whiteoutPath := filepath.Join(r.State.UpperDir, ".wh."+name)
+		// Create an empty file as a marker 
+		f, err := os.Create(whiteoutPath)
+		if err != nil {
+			return fs.ToErrno(err)
+		}
+		f.Close()
+	}
 
+	return 0
+}
+
+// Rmdir handles directory deletion 
+func (r *GoFSRoot) Rmdir(ctx context.Context, name string) syscall.Errno {
+	upperPath := filepath.Join(r.State.UpperDir, name)
+	lowerPath := filepath.Join(r.State.LowerDir, name)
+
+	if _, err := os.Stat(upperPath); err == nil {
+		if err := os.Remove(upperPath); err != nil {
+			return fs.ToErrno(err)
+		}
+	}
+
+	if _, err := os.Stat(lowerPath); err == nil {
+		whiteoutPath := filepath.Join(r.State.UpperDir, ".wh."+name)
+		if err := os.Mkdir(whiteoutPath, 0755); err != nil {
+			return fs.ToErrno(err)
+		}
+	}
+
+	return 0
+}

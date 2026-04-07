@@ -20,4 +20,5 @@ func NewGoFS(state *types.GoFSState) fs.InodeEmbedder {
 type GoFSFile struct {
 	fs.Inode
 	ResolvedPath string
+	State        *types.GoFSState
 }
