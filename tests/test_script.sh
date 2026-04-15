@@ -34,6 +34,11 @@ trap cleanup EXIT
 
 echo "Starting Mini-UnionFS Test Suite..."
 
+# Pre-cleanup any stale mounts
+if [ -d "$MOUNT_DIR" ]; then
+    fusermount -u "$MOUNT_DIR" 2>/dev/null || fusermount3 -u "$MOUNT_DIR" 2>/dev/null || umount -l "$MOUNT_DIR" 2>/dev/null || true
+fi
+
 # 1. Setup - Create fresh test environment
 rm -rf "$TEST_DIR"
 mkdir -p "$LOWER_DIR" "$UPPER_DIR" "$MOUNT_DIR"
