@@ -173,3 +173,49 @@ func (r *GoFSRoot) Rmdir(ctx context.Context, name string) syscall.Errno {
 
 	return 0
 }
+
+func (r *GoFSRoot) Create(ctx context.Context, name string, flags uint32, mode uint32, out *fuse.EntryOut) (node *fs.Inode, fh fs.FileHandle, fuseFlags uint32, errno syscall.Errno) {
+	// 1. Always create new files in the upper_dir
+	path := filepath.Join(r.State.UpperDir, name)
+
+	// 2. If a whiteout exists for this name, remove it first
+	whiteoutPath := filepath.Join(r.State.UpperDir, ".wh."+name)
+	os.Remove(whiteoutPath)
+
+	// 3. Physically create the file
+	fd, err := syscall.Open(path, int(flags)|os.O_CREATE, mode)
+	if err != nil {
+		return nil, nil, 0, fs.ToErrno(err)
+	}
+
+	// 4. Wrap it in our UnionFile struct so it has CoW/Read capabilities
+	st := syscall.Stat_t{}
+	syscall.Fstat(fd, &st)
+	out.Attr.FromStat(&st)
+
+	uFile := &GoFSFile{ResolvedPath: path, State: r.State}
+	child := r.NewInode(ctx, uFile, fs.StableAttr{Mode: uint32(st.Mode), Ino: st.Ino})
+
+	return child, fs.NewLoopbackFile(fd), 0, 0
+}
+
+func (r *GoFSRoot) Mkdir(ctx context.Context, name string, mode uint32, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
+	path := filepath.Join(r.State.UpperDir, name)
+
+	whiteoutPath := filepath.Join(r.State.UpperDir, ".wh."+name)
+	os.Remove(whiteoutPath)
+
+	if err := os.Mkdir(path, os.FileMode(mode)); err != nil {
+		return nil, fs.ToErrno(err)
+	}
+
+	st := syscall.Stat_t{}
+	syscall.Lstat(path, &st)
+	out.Attr.FromStat(&st)
+
+	child := r.NewInode(ctx, &GoFSRoot{State: r.State}, fs.StableAttr{Mode: uint32(st.Mode), Ino: st.Ino})
+	return child, 0
+}
+
+
+

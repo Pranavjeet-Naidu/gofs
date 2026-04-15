@@ -87,3 +87,24 @@ to test file deletion (whiteout):
   - `ls /tmp/lower/delete_me.txt` should show the file still exists in the lower directory.
   - `ls /tmp/upper/.wh.delete_me.txt` should show that a whiteout file has been created in the upper directory.
   ```
+
+## Running the Test Suite
+
+To run the automated test suite, you can use the `Makefile`. This will build the `Gofs` binary and then run the test script.
+
+```bash
+make test
+```
+
+This will execute the `tests/test_script.sh` script, which performs a series of tests for layer visibility, copy-on-write, and the whiteout mechanism.
+
+### Running Tests in Docker
+
+To ensure a consistent test environment, you can run the tests inside a Docker container. This is the recommended way to run the tests.
+
+```bash
+make test-docker
+```
+
+This command will build the Docker image and then execute the test suite within the container.
+

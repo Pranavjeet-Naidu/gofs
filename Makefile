@@ -1,9 +1,10 @@
 # Variables
 BINARY_NAME=Gofs
 GO_FILES=$(shell find . -name "*.go")
-TEST_SCRIPT=tests/test_unionfs.sh
+TEST_SCRIPT=tests/test_script.sh
+DOCKER_IMAGE_NAME=gofs
 
-.PHONY: all build clean test
+.PHONY: all build clean test test-docker
 
 # Default target
 all: build
@@ -18,6 +19,13 @@ test: build
 	@echo "Running test suite..."
 	chmod +x $(TEST_SCRIPT)
 	./$(TEST_SCRIPT)
+
+# Build the docker image and run the test suite inside the container
+test-docker:
+	@echo "Building Docker image..."
+	docker build -t $(DOCKER_IMAGE_NAME) .
+	@echo "Running test suite in Docker..."
+	docker run --privileged --rm -it $(DOCKER_IMAGE_NAME) /app/tests/test_script.sh
 
 # Remove the binary and any test artifacts 
 clean:
