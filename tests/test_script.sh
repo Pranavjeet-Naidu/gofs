@@ -78,7 +78,7 @@ fi
 
 # Test 3: Whiteout mechanism [cite: 114-122]
 echo -n "Test 3: Whiteout mechanism... "
-rm "$MOUNT_DIR/delete_me.txt" 2>/dev/null
+rm -f "$MOUNT_DIR/delete_me.txt" 2>/dev/null
 
 # Check: hidden in mount, exists in lower, whiteout marker in upper 
 if [ ! -f "$MOUNT_DIR/delete_me.txt" ] && \

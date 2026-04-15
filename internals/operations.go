@@ -12,6 +12,18 @@ import (
 	"github.com/hanwen/go-fuse/v2/fuse"
 )
 
+func isUnderDir(path, dir string) bool {
+	cleanPath := filepath.Clean(path)
+	cleanDir := filepath.Clean(dir)
+
+	rel, err := filepath.Rel(cleanDir, cleanPath)
+	if err != nil {
+		return false
+	}
+
+	return rel == "." || (!strings.HasPrefix(rel, "..") && rel != "..")
+}
+
 func (r *GoFSRoot) Lookup(ctx context.Context, name string, out *fuse.EntryOut) (*fs.Inode, syscall.Errno) {
 	p, err := ResolvePath(r.State, name)
 	if err != nil {
@@ -109,12 +121,15 @@ func (f *GoFSFile) Open(ctx context.Context, flags uint32) (fh fs.FileHandle, fu
 	// }
 	isWrite := (flags & uint32(os.O_WRONLY|os.O_RDWR)) != 0
 
-	isLower := strings.HasPrefix(f.ResolvedPath, f.State.LowerDir)
+	isLower := isUnderDir(f.ResolvedPath, f.State.LowerDir)
 
 	if isWrite && isLower {
 		// Trigger Copy-on-Write! [cite: 69-70]
-		relPath, _ := filepath.Rel(f.State.LowerDir, f.ResolvedPath)
-		err := CopyToUpper(f.State, relPath)
+		relPath, err := filepath.Rel(filepath.Clean(f.State.LowerDir), filepath.Clean(f.ResolvedPath))
+		if err != nil {
+			return nil, 0, fs.ToErrno(err)
+		}
+		err = CopyToUpper(f.State, relPath)
 		if err != nil {
 			return nil, 0, fs.ToErrno(err)
 		}
@@ -128,6 +143,15 @@ func (f *GoFSFile) Open(ctx context.Context, flags uint32) (fh fs.FileHandle, fu
 	}
 
 	return fs.NewLoopbackFile(fd), 0, 0
+}
+
+func (f *GoFSFile) Getattr(ctx context.Context, fh fs.FileHandle, out *fuse.AttrOut) syscall.Errno {
+	st := syscall.Stat_t{}
+	if err := syscall.Lstat(f.ResolvedPath, &st); err != nil {
+		return fs.ToErrno(err)
+	}
+	out.Attr.FromStat(&st)
+	return 0
 }
 
 func (r *GoFSRoot) Unlink(ctx context.Context, name string) syscall.Errno {
@@ -150,6 +174,7 @@ func (r *GoFSRoot) Unlink(ctx context.Context, name string) syscall.Errno {
 		f.Close()
 	}
 
+	r.RmChild(name)
 	return 0
 }
 
@@ -216,6 +241,3 @@ func (r *GoFSRoot) Mkdir(ctx context.Context, name string, mode uint32, out *fus
 	child := r.NewInode(ctx, &GoFSRoot{State: r.State}, fs.StableAttr{Mode: uint32(st.Mode), Ino: st.Ino})
 	return child, 0
 }
-
-
-
